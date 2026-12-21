@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حل المتاهة | Recursion &amp; Backtracking Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-elevated: #1e293b;
+      --border-subtle: #293548;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --start-color: #22c55e;
+      --end-color: #ef4444;
+      --wall-color: #1e293b;
+      --open-color: #f8fafc;
+      --visited-color: #fde047;
+      --backtrack-color: #94a3b8;
+      --path-color: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg-page) 48%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+      padding: 20px 16px 40px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header */
+    .header {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .header-title h1 {
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .header-title p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+
+    /* Main Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Presets & Controls */
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    button {
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: #273549;
+      border-color: #475569;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.active-preset {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
+    button.primary-btn {
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button.primary-btn:hover {
+      background: #0369a1;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Live Status & Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .stat-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .status-banner {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.92rem;
+    }
+
+    .status-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .status-pill.solved {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .status-pill.failed {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    /* Maze Grid */
+    .maze-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .maze-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(38px, 56px));
+      gap: 5px;
+      padding: 12px;
+      background: #090e1a;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      direction: ltr; /* Keep (row, col) coordinates left-to-right consistent with Python array */
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .cell:hover {
+      transform: scale(1.04);
+    }
+
+    .cell.open {
+      background-color: var(--open-color);
+      color: #334155;
+    }
+
+    .cell.wall {
+      background-color: var(--wall-color);
+      color: #64748b;
+      border-color: #334155;
+    }
+
+    .cell.visited {
+      background-color: var(--visited-color);
+      color: #422006;
+    }
+
+    .cell.backtrack {
+      background-color: var(--backtrack-color);
+      color: #0f172a;
+    }
+
+    .cell.final-path {
+      background-color: var(--path-color);
+      color: #082f49;
+    }
+
+    .cell.start {
+      background-color: var(--start-color);
+      color: #052e16;
+      cursor: default;
+    }
+
+    .cell.end {
+      background-color: var(--end-color);
+      color: #ffffff;
+      cursor: default;
+    }
+
+    .cell.current-head {
+      box-shadow: 0 0 0 3px #ffffff, 0 0 12px rgba(56, 189, 248, 0.8);
+    }
+
+    .hint-text {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Playback Bar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .speed-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px 12px;
+      min-height: 44px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .speed-control input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Legend */
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Algorithm Explanation Steps */
+    .algo-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .algo-step {
+      background: var(--bg-elevated);
+      border-right: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .algo-step strong {
+      color: var(--text-primary);
+      display: block;
+      font-size: 0.94rem;
+      margin-bottom: 2px;
+    }
+
+    .algo-step span {
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+    }
+
+    .complexity-box {
+      margin-top: 16px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .complexity-box code {
+      font-family: 'JetBrains Mono', monospace;
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+
+    @media (max-width: 480px) {
+      .maze-grid {
+        grid-template-columns: repeat(7, minmax(34px, 42px));
+        gap: 4px;
+        padding: 8px;
+      }
+      .legend-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-title">
+        <h1>حل المتاهة بـ Recursion &amp; Backtracking</h1>
+        <p>محاكاة تفاعلية توضّح الاستكشاف والتراجع خطوة بخطوة (مشروع الخوارزميات)</p>
+      </div>
+      <div class="badge-row">
+        <span class="badge">Time: O(R × C)</span>
+        <span class="badge">Space: O(R × C)</span>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- Right Column (Visual Grid & Controls) -->
+      <section class="card" aria-label="لوحة المحاكاة">
+        <div class="card-title">
+          <span>تجربة المتاهة</span>
+        </div>
+
+        <!-- Presets -->
+        <div class="presets-row">
+          <button id="btn-preset-backtrack" class="active-preset" type="button">متاهة Backtracking (7×7)</button>
+          <button id="btn-preset-nosolution" type="button">متاهة بدون حل (7×7)</button>
+          <button id="btn-preset-random" type="button">متاهة عشوائية (Random)</button>
+        </div>
+
+        <!-- Live Counters -->
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Visited (استكشاف)</span>
+            <span class="stat-value" id="stat-visited">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Backtracks (تراجع)</span>
+            <span class="stat-value" id="stat-backtracks">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Path Length (المسار)</span>
+            <span class="stat-value" id="stat-path">0</span>
+          </div>
+        </div>
+
+        <!-- Current Step Status -->
+        <div class="status-banner">
+          <span>الخطوة الحالية:</span>
+          <span class="status-pill" id="status-text">جاهز للتشغيل</span>
+        </div>
+
+        <!-- Maze Grid -->
+        <div class="maze-wrapper">
+          <div class="maze-grid" id="maze-grid" role="grid" aria-label="شبكة المتاهة"></div>
+          <p class="hint-text">تلميح: اضغط على أي خلية بيضاء أو سوداء لتبديلها بين طريق مفتوح وحائط وجرّب بنفسك.</p>
+        </div>
+
+        <!-- Playback Controls -->
+        <div class="controls-bar">
+          <button id="btn-play" class="primary-btn" type="button">تشغيل الأنيميشن</button>
+          <button id="btn-step" type="button">خطوة واحدة</button>
+          <button id="btn-reset" type="button">إعادة تعيين</button>
+          <label class="speed-control" for="speed-slider">
+            <span>السرعة:</span>
+            <input id="speed-slider" type="range" min="40" max="500" step="20" value="180" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Left Column (Legend + 5-Step Algorithm Reference) -->
+      <aside class="card" aria-label="دليل الألوان وشرح الخوارزمية">
+        <div class="card-title">
+          <span>مفتاح الألوان (Legend)</span>
+        </div>
+
+        <div class="legend-grid">
+          <div class="legend-item">
+            <span class="swatch" style="background: var(--start-color);"></span>
+            <span>البداية Start (0,0)</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch" style="background: var(--end-color);"></span>
+            <span>النهاية End (6,6)</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch" style="background: var(--wall-color);"></span>
+            <span>حائط مقفول (1)</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch" style="background: var(--visited-color);"></span>
+            <span>خلية مستكشفة (Visit)</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch" style="background: var(--backtrack-color);"></span>
+            <span>طريق مسدود (Backtrack)</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch" style="background: var(--path-color);"></span>
+            <span>المسار النهائي الصحيح</span>
+          </div>
+        </div>
+
+        <div class="card-title">
+          <span>خطوات الدالة الخمسة (للمناقشة)</span>
+        </div>
+
+        <div class="algo-steps">
+          <div class="algo-step">
+            <strong>1. Base Cases (شروط التوقف)</strong>
+            <span>لو خرجت بره المتاهة، أو لقيت حائط، أو خلية زرتها قبل كده ← ارجع False.</span>
+          </div>
+          <div class="algo-step">
+            <strong>2. Choose (الاختيار)</strong>
+            <span>سجّل الخلية في <code>visited</code> وضيفها للمسار <code>path</code>.</span>
+          </div>
+          <div class="algo-step">
+            <strong>3. Goal Check (الوصول للهدف)</strong>
+            <span>لو وصلت لـ <code>END</code> ← ارجع True فورًا.</span>
+          </div>
+          <div class="algo-step">
+            <strong>4. Explore (الاستكشاف بـ Recursion)</strong>
+            <span>جرّب الـ 4 اتجاهات بالترتيب: تحت، يمين، فوق، شمال.</span>
+          </div>
+          <div class="algo-step">
+            <strong>5. Backtrack (التراجع)</strong>
+            <span>لو الـ 4 اتجاهات مقفولين، اعمل <code>path.pop()</code> وارجع للخطوة اللي قبلها.</span>
+          </div>
+        </div>
+
+        <div class="complexity-box">
+          <strong>التعقيد (Complexity):</strong>
+          الزمن <code>O(R × C)</code> لأن كل خلية بتتزار مرة واحدة كحد أقصى بفضل <code>visited</code>، والمساحة <code>O(R × C)</code> بسبب المصفوفة ومكدس الاستدعاءات (Call Stack).
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. المتاهات الجاهزة (مطابقة تمامًا لملف البايثون maze_solver.py)
+    // =========================================================================
+    const PRESETS = {
+      backtracking_demo: [
+        [0, 1, 0, 0, 0, 0, 0],
+        [0, 1, 0, 1, 1, 1, 0],
+        [0, 0, 0, 1, 0, 0, 0],
+        [0, 1, 0, 1, 0, 1, 1],
+        [0, 1, 0, 0, 0, 0, 0],
+        [0, 1, 1, 1, 0, 1, 0],
+        [0, 0, 0, 0, 1, 1, 0],
+      ],
+      no_solution: [
+        [0, 1, 0, 1, 0, 0, 0],
+        [0, 1, 0, 1, 1, 1, 0],
+        [0, 0, 0, 1, 0, 0, 0],
+        [0, 1, 1, 1, 0, 1, 1],
+        [0, 0, 0, 1, 0, 0, 0],
+        [0, 1, 0, 1, 1, 1, 0],
+        [0, 0, 0, 1, 0, 0, 0],
+      ],
+    };
+
+    const SIZE = 7;
+    const START = [0, 0];
+    const END = [SIZE - 1, SIZE - 1];
+
+    // حالة التطبيق الحالية
+    let currentMaze = cloneGrid(PRESETS.backtracking_demo);
+    let solveResult = null;
+    let stepIndex = 0;
+    let animVisited = new Set();
+    let animBacktracked = new Set();
+    let currentHead = null;
+    let timerId = null;
+
+    // عناصر الواجهة
+    const gridEl = document.getElementById("maze-grid");
+    const statVisitedEl = document.getElementById("stat-visited");
+    const statBacktracksEl = document.getElementById("stat-backtracks");
+    const statPathEl = document.getElementById("stat-path");
+    const statusTextEl = document.getElementById("status-text");
+    const playBtn = document.getElementById("btn-play");
+    const stepBtn = document.getElementById("btn-step");
+    const resetBtn = document.getElementById("btn-reset");
+    const speedSlider = document.getElementById("speed-slider");
+
+    const presetButtons = {
+      backtracking_demo: document.getElementById("btn-preset-backtrack"),
+      no_solution: document.getElementById("btn-preset-nosolution"),
+      random: document.getElementById("btn-preset-random"),
+    };
+
+    function cloneGrid(grid) {
+      return grid.map((row) => [...row]);
+    }
+
+    function cellKey(r, c) {
+      return `${r},${c}`;
+    }
+
+    // =========================================================================
+    // 2. دالة الحل بالـ Recursion & Backtracking (نفس منطق البايثون بالظبط)
+    // =========================================================================
+    function solveMaze(maze) {
+      const visited = new Set();
+      const deadEnds = new Set();
+      const path = [];
+      const steps = [];
+
+      function solveBacktrack(r, c) {
+        // 1. Base Cases: بره المتاهة أو حائط أو اتزارت قبل كده
+        if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return false;
+        const key = cellKey(r, c);
+        if (maze[r][c] === 1 || visited.has(key)) return false;
+
+        // 2. Choose: إضافة الخلية للـ visited و path
+        visited.add(key);
+        path.push([r, c]);
+        steps.push({ action: "visit", r, c });
+
+        // 3. Goal Check: هل وصلنا للنهاية؟
+        if (r === END[0] && c === END[1]) return true;
+
+        // 4. Explore: استكشاف الجيران (تحت، يمين، فوق، شمال)
+        const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+        for (const [dr, dc] of dirs) {
+          if (solveBacktrack(r + dr, c + dc)) return true;
+        }
+
+        // 5. Backtrack: طريق مسدود -> شيل من المسار وسجل تراجع
+        path.pop();
+        deadEnds.add(key);
+        steps.push({ action: "backtrack", r, c });
+        return false;
+      }
+
+      const found = solveBacktrack(START[0], START[1]);
+      return {
+        found,
+        pathSet: new Set(path.map(([r, c]) => cellKey(r, c))),
+        pathLength: found ? Math.max(0, path.length - 1) : 0,
+        steps,
+      };
+    }
+
+    // =========================================================================
+    // 3. مولّد متاهة عشوائية مضمونة الحل
+    // =========================================================================
+    function generateRandomMaze() {
+      let fallback = null;
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const maze = Array.from({ length: SIZE }, () =>
+          Array.from({ length: SIZE }, () => (Math.random() < 0.28 ? 1 : 0))
+        );
+        maze[0][0] = 0;
+        maze[SIZE - 1][SIZE - 1] = 0;
+
+        const res = solveMaze(maze);
+        if (res.found) {
+          const hasBacktrack = res.steps.some((s) => s.action === "backtrack");
+          if (hasBacktrack) return maze;
+          if (!fallback) fallback = maze;
+        }
+      }
+      return fallback || cloneGrid(PRESETS.backtracking_demo);
+    }
+
+    // =========================================================================
+    // 4. رسم الشبكة وتحديث العدادات
+    // =========================================================================
+    function renderGrid(showFinal = false) {
+      gridEl.innerHTML = "";
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const key = cellKey(r, c);
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = "cell";
+          cell.setAttribute("aria-label", `صف ${r} عمود ${c}`);
+
+          if (r === START[0] && c === START[1]) {
+            cell.classList.add("start");
+            cell.textContent = "S";
+          } else if (r === END[0] && c === END[1]) {
+            cell.classList.add("end");
+            cell.textContent = "E";
+          } else if (currentMaze[r][c] === 1) {
+            cell.classList.add("wall");
+          } else if (showFinal && solveResult.found && solveResult.pathSet.has(key)) {
+            cell.classList.add("final-path");
+          } else if (animBacktracked.has(key)) {
+            cell.classList.add("backtrack");
+          } else if (animVisited.has(key)) {
+            cell.classList.add("visited");
+          } else {
+            cell.classList.add("open");
+          }
+
+          if (currentHead && currentHead[0] === r && currentHead[1] === c && !showFinal) {
+            cell.classList.add("current-head");
+          }
+
+          // السماح بتعديل المتاهة بالضغط على أي خلية غير البداية والنهاية
+          if (!(r === START[0] && c === START[1]) && !(r === END[0] && c === END[1])) {
+            cell.addEventListener("click", () => {
+              stopAnimation();
+              currentMaze[r][c] = currentMaze[r][c] === 1 ? 0 : 1;
+              setActivePresetButton(null);
+              resetPlayback();
+            });
+          }
+
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+
+    function updateStats(showFinal = false) {
+      statVisitedEl.textContent = animVisited.size;
+      statBacktracksEl.textContent = animBacktracked.size;
+      if (showFinal) {
+        statPathEl.textContent = solveResult.found ? solveResult.pathLength : 0;
+      } else {
+        const currPath = Math.max(0, animVisited.size - animBacktracked.size - 1);
+        statPathEl.textContent = currPath;
+      }
+    }
+
+    function stopAnimation() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      playBtn.textContent = "تشغيل الأنيميشن";
+    }
+
+    function resetPlayback() {
+      stopAnimation();
+      solveResult = solveMaze(currentMaze);
+      stepIndex = 0;
+      animVisited = new Set();
+      animBacktracked = new Set();
+      currentHead = null;
+      statusTextEl.className = "status-pill";
+      statusTextEl.textContent = "جاهز للتشغيل";
+      stepBtn.disabled = false;
+      playBtn.disabled = false;
+      updateStats(false);
+      renderGrid(false);
+    }
+
+    function advanceOneStep() {
+      if (stepIndex >= solveResult.steps.length) {
+        finishAnimation();
+        return false;
+      }
+
+      const step = solveResult.steps[stepIndex];
+      const key = cellKey(step.r, step.c);
+      currentHead = [step.r, step.c];
+
+      if (step.action === "visit") {
+        animVisited.add(key);
+        statusTextEl.className = "status-pill";
+        statusTextEl.textContent = `Explore: (${step.r}, ${step.c})`;
+      } else {
+        animBacktracked.add(key);
+        statusTextEl.className = "status-pill";
+        statusTextEl.textContent = `Backtrack: (${step.r}, ${step.c})`;
+      }
+
+      stepIndex++;
+      updateStats(false);
+      renderGrid(false);
+
+      if (stepIndex >= solveResult.steps.length) {
+        finishAnimation();
+        return false;
+      }
+      return true;
+    }
+
+    function finishAnimation() {
+      stopAnimation();
+      currentHead = null;
+      if (solveResult.found) {
+        statusTextEl.className = "status-pill solved";
+        statusTextEl.textContent = `Solved! Path: ${solveResult.pathLength} steps`;
+      } else {
+        statusTextEl.className = "status-pill failed";
+        statusTextEl.textContent = "No valid path found!";
+      }
+      updateStats(true);
+      renderGrid(true);
+    }
+
+    function togglePlay() {
+      if (timerId !== null) {
+        stopAnimation();
+        return;
+      }
+      if (stepIndex >= solveResult.steps.length) {
+        resetPlayback();
+      }
+      playBtn.textContent = "إيقاف مؤقت";
+      const delay = 540 - Number(speedSlider.value);
+      timerId = setInterval(() => {
+        const hasMore = advanceOneStep();
+        if (!hasMore) {
+          stopAnimation();
+        }
+      }, delay);
+    }
+
+    function setActivePresetButton(activeKey) {
+      Object.entries(presetButtons).forEach(([key, btn]) => {
+        btn.classList.toggle("active-preset", key === activeKey);
+      });
+    }
+
+    // ربط الأزرار
+    presetButtons.backtracking_demo.addEventListener("click", () => {
+      currentMaze = cloneGrid(PRESETS.backtracking_demo);
+      setActivePresetButton("backtracking_demo");
+      resetPlayback();
+    });
+
+    presetButtons.no_solution.addEventListener("click", () => {
+      currentMaze = cloneGrid(PRESETS.no_solution);
+      setActivePresetButton("no_solution");
+      resetPlayback();
+    });
+
+    presetButtons.random.addEventListener("click", () => {
+      currentMaze = generateRandomMaze();
+      setActivePresetButton("random");
+      resetPlayback();
+    });
+
+    playBtn.addEventListener("click", togglePlay);
+    stepBtn.addEventListener("click", () => {
+      stopAnimation();
+      advanceOneStep();
+    });
+    resetBtn.addEventListener("click", resetPlayback);
+
+    speedSlider.addEventListener("input", () => {
+      if (timerId !== null) {
+        stopAnimation();
+        togglePlay();
+      }
+    });
+
+    // تشغيل أولي
+    resetPlayback();
+  </script>
+</body>
+</html>

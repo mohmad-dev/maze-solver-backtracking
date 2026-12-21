@@ -1,0 +1,112 @@
+import time
+import numpy as np
+import matplotlib.pyplot as plt
+from IPython.display import clear_output
+
+# 0 = open path | 1 = wall
+MAZE = np.array([
+    [0, 1, 0, 0, 0, 0, 0],
+    [0, 1, 0, 1, 1, 1, 0],
+    [0, 0, 0, 1, 0, 0, 0],
+    [1, 1, 0, 1, 0, 1, 1],
+    [0, 0, 0, 0, 0, 0, 0],
+    [0, 1, 1, 1, 1, 1, 0],
+    [0, 0, 0, 0, 0, 1, 0],
+])
+
+START = (0, 0)
+END = (MAZE.shape[0] - 1, MAZE.shape[1] - 1)
+DELAY_SEC = 0.15
+
+rows, cols = MAZE.shape
+visited = set()
+dead_ends = set()
+path = []
+steps = []
+
+
+def solve_backtrack(r, c):
+    # 1. Base cases: out of bounds, wall, or already visited
+    if not (0 <= r < rows and 0 <= c < cols):
+        return False
+    if MAZE[r, c] == 1 or (r, c) in visited:
+        return False
+
+    # 2. Choose: mark cell as visited and add to current path
+    visited.add((r, c))
+    path.append((r, c))
+    steps.append(("visit", r, c))
+
+    # 3. Goal check
+    if (r, c) == END:
+        return True
+
+    # 4. Explore neighbors (Down, Right, Up, Left)
+    for dr, dc in [(1, 0), (0, 1), (-1, 0), (0, -1)]:
+        if solve_backtrack(r + dr, c + dc):
+            return True
+
+    # 5. Backtrack: dead end, so undo the choice from path
+    dead_ends.add(path.pop())
+    steps.append(("backtrack", r, c))
+    return False
+
+
+def draw_frame(curr_visited, curr_dead, final_path=None, title=""):
+    img = np.ones((rows, cols, 3), dtype=float)
+
+    # Walls (dark)
+    img[MAZE == 1] = [0.12, 0.12, 0.15]
+
+    # Explored cells (light yellow)
+    for r, c in curr_visited:
+        img[r, c] = [1.0, 0.95, 0.63]
+
+    # Dead-ends / backtracked cells (light gray)
+    for r, c in curr_dead:
+        img[r, c] = [0.85, 0.85, 0.85]
+
+    # Final solution path (sky blue)
+    if final_path:
+        for r, c in final_path:
+            img[r, c] = [0.53, 0.81, 0.98]
+
+    # Start (green) and End (red)
+    img[START] = [0.15, 0.75, 0.35]
+    img[END] = [0.9, 0.2, 0.25]
+
+    clear_output(wait=True)
+    plt.figure(figsize=(5.2, 5.2))
+    plt.imshow(img, interpolation="nearest")
+    plt.xticks([])
+    plt.yticks([])
+    plt.title(title, fontsize=11, pad=10)
+    plt.tight_layout()
+    plt.show()
+
+
+found = solve_backtrack(START[0], START[1])
+
+if not found:
+    draw_frame(visited, dead_ends, title="No valid path found!")
+else:
+    anim_visited = set()
+    anim_dead = set()
+
+    for action, r, c in steps:
+        if action == "visit":
+            anim_visited.add((r, c))
+            msg = f"Explore: ({r}, {c})"
+        else:
+            anim_dead.add((r, c))
+            msg = f"Backtrack: ({r}, {c})"
+
+        draw_frame(anim_visited, anim_dead, title=msg)
+        time.sleep(DELAY_SEC)
+
+    draw_frame(
+        anim_visited,
+        anim_dead,
+        final_path=set(path),
+        title=f"Solved! Path length: {len(path) - 1} steps"
+    )
